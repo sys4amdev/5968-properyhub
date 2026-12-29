@@ -350,7 +350,11 @@ export const emailLogs = pgTable(
     sentAt: time(),
     createdAt: createdAt(),
   },
-  (t) => [index("email_logs_created_idx").on(t.createdAt)],
+  (t) => [
+    index("email_logs_budget_idx")
+      .on(t.createdAt)
+      .where(sql`${t.status} <> 'released'`),
+  ],
 ).enableRLS();
 
 export const propertyViews = pgTable(
