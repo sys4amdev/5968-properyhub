@@ -1,0 +1,37 @@
+export const PROPERTY_TYPES = {
+  residential: ["house", "villa", "apartment", "rooms"],
+  commercial: [
+    "apartment",
+    "lodge",
+    "guest_house",
+    "hotel",
+    "restaurant",
+    "rooms",
+  ],
+  land: ["land"],
+} as const;
+
+export const PROVINCES = [
+  "Central",
+  "Chimbu (Simbu)",
+  "East New Britain",
+  "East Sepik",
+  "Eastern Highlands",
+  "Enga",
+  "Gulf",
+  "Hela",
+  "Jiwaka",
+  "Madang",
+  "Manus",
+  "Milne Bay",
+  "Morobe",
+  "National Capital District (NCD)",
+  "New Ireland",
+  "Northern (Oro)",
+  "Southern Highlands",
+  "West New Britain",
+  "West Sepik (Sandaun)",
+  "Western (Fly)",
+  "Western Highlands",
+  "AROB",
+] as const;
