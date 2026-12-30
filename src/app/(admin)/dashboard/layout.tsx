@@ -1,13 +1,18 @@
-import { SignOutButton } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import Link from "next/link";
-import React, { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
+
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Button } from "@/components/ui/button";
 
+export const instant = false;
+
 export const metadata: Metadata = {
   title: "Dashboard",
-  robots: { index: false, follow: false },
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 const links = [
@@ -17,43 +22,43 @@ const links = [
   { href: "/dashboard/properties", label: "Properties" },
 ];
 
-export default function DashboardLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+function DashboardNavigation() {
+  return (
+    <nav aria-label="Dashboard" className="flex w-full flex-wrap gap-1">
+      {links.map((link) => (
+        <Button
+          key={link.href}
+          variant="ghost"
+          size="sm"
+          nativeButton={false}
+          render={<Link href={link.href}>{link.label}</Link>}
+        />
+      ))}
+    </nav>
+  );
+}
+
+function DashboardLoading() {
+  return (
+    <div role="status" className="py-8 text-sm text-muted-foreground">
+      Loading dashboard...
+    </div>
+  );
+}
+
+export default function DashboardLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh">
       <header className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
         <span className="mr-auto font-semibold">5968-PropertyHub Admin</span>
+
         <ThemeToggle />
-        <Suspense
-          fallback={
-            <Button variant="outline" size="sm" disabled>
-              Sign out
-            </Button>
-          }
-        >
-          <SignOutButton>
-            <Button variant="outline" size="sm">
-              Sign out
-            </Button>
-          </SignOutButton>
-        </Suspense>
-        <nav aria-label="Dashboard" className="flex w-full flex-wrap gap-1">
-          {links.map((link) => (
-            <Button
-              key={link.href}
-              variant="ghost"
-              size="sm"
-              nativeButton={false}
-              render={<Link href={link.href}>{link.label}</Link>}
-            />
-          ))}
-        </nav>
+
+        <DashboardNavigation />
       </header>
+
       <main className="p-4 md:p-8">
-        <Suspense fallback={<p role="status">Loading…</p>}>{children}</Suspense>
+        <Suspense fallback={<DashboardLoading />}>{children}</Suspense>
       </main>
     </div>
   );

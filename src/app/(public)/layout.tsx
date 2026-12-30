@@ -1,7 +1,12 @@
 import SiteFooter from "@/components/layout/footer";
 import { SiteHeader } from "@/components/layout/header";
+import React from "react";
 
-export default function PublicLayout({ children }: LayoutProps<"/">) {
+export default function PublicLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
