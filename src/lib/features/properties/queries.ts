@@ -1,23 +1,12 @@
 import "server-only";
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  getTableColumns,
-  isNull,
-  ne,
-  sql,
-} from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, ne, sql } from "drizzle-orm";
 import { connection } from "next/server";
 import { getDb } from "@/db";
 import { properties, propertyDocuments, propertyImages } from "@/db/schema";
+import { hasFilters, type Filters } from "./filters";
+import { isPublic, searchClauses } from "./search";
 
 export const PAGE_SIZE = 12;
-const isPublic = and(
-  eq(properties.isPublished, true),
-  isNull(properties.archivedAt),
-);
 
 const cards = () =>
   getDb()
@@ -38,19 +27,23 @@ const cards = () =>
 
 export type PropertyCardData = Awaited<ReturnType<typeof cards>>[number];
 
-export async function listProperties(page: number) {
+export async function listProperties(filters: Filters) {
   await connection();
+  const { where, orderBy } = searchClauses(filters);
+  const showFeatured = filters.page === 1 && !hasFilters(filters);
   const [items, total, featured] = await Promise.all([
     cards()
-      .where(isPublic)
-      .orderBy(desc(properties.publishedAt), desc(properties.id))
+      .where(where)
+      .orderBy(...orderBy)
       .limit(PAGE_SIZE)
-      .offset((page - 1) * PAGE_SIZE),
-    getDb().$count(properties, isPublic),
-    cards()
-      .where(and(isPublic, eq(properties.featured, true)))
-      .orderBy(desc(properties.publishedAt))
-      .limit(6),
+      .offset((filters.page - 1) * PAGE_SIZE),
+    getDb().$count(properties, where),
+    showFeatured
+      ? cards()
+          .where(and(isPublic, eq(properties.featured, true)))
+          .orderBy(desc(properties.publishedAt))
+          .limit(6)
+      : [],
   ]);
   return { items, total, featured };
 }

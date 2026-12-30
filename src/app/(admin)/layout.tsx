@@ -6,6 +6,7 @@ export default function AdminLayout({ children }: LayoutProps<"/">) {
       signInUrl="/sign-in"
       signInFallbackRedirectUrl="/dashboard"
       afterSignOutUrl="/sign-in"
+      dynamic
     >
       {children}
     </ClerkProvider>

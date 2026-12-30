@@ -2,8 +2,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { pageHref, parseFilters } from "@/lib/features/properties/filters";
 import { PropertyGrid } from "@/lib/features/properties/property-grid";
 import { listProperties, PAGE_SIZE } from "@/lib/features/properties/queries";
+import { SearchForm } from "@/lib/features/properties/search-form";
 import { getSettings } from "@/lib/features/settings/queries";
 
 export default function HomePage({ searchParams }: PageProps<"/">) {
@@ -20,13 +22,10 @@ export default function HomePage({ searchParams }: PageProps<"/">) {
 async function Listings({
   searchParams,
 }: Pick<PageProps<"/">, "searchParams">) {
-  const requested = Number((await searchParams).page);
-  const page =
-    Number.isInteger(requested) && requested > 0 && requested < 10000
-      ? requested
-      : 1;
+  const filters = parseFilters(await searchParams);
+  const { page } = filters;
   const [{ items, total, featured }, site] = await Promise.all([
-    listProperties(page),
+    listProperties(filters),
     getSettings(),
   ]);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -36,18 +35,23 @@ async function Listings({
       {site?.homepageIntro && (
         <p className="text-muted-foreground">{site.homepageIntro}</p>
       )}
-      {page === 1 && featured.length > 0 && (
+      <SearchForm filters={filters} />
+      {featured.length > 0 && (
         <section className="grid gap-4">
           <h2 className="text-xl font-semibold">Featured</h2>
           <PropertyGrid items={featured} />
         </section>
       )}
       <section className="grid gap-4">
-        <h2 className="text-xl font-semibold">All listings</h2>
+        <h2 className="text-xl font-semibold" aria-live="polite">
+          {total} {total === 1 ? "property" : "properties"}
+        </h2>
         {items.length ? (
           <PropertyGrid items={items} />
         ) : (
-          <p className="text-muted-foreground">No properties found.</p>
+          <p className="text-muted-foreground">
+            No properties match your search.
+          </p>
         )}
       </section>
       {pages > 1 && (
@@ -59,7 +63,7 @@ async function Listings({
             <Button
               nativeButton={false}
               variant="outline"
-              render={<Link href={`/?page=${page - 1}`}>Previous</Link>}
+              render={<Link href={pageHref(filters, page - 1)}>Previous</Link>}
             />
           )}
           <span className="text-sm">
@@ -69,7 +73,7 @@ async function Listings({
             <Button
               nativeButton={false}
               variant="outline"
-              render={<Link href={`/?page=${page + 1}`}>Next</Link>}
+              render={<Link href={pageHref(filters, page + 1)}>Next</Link>}
             />
           )}
         </nav>

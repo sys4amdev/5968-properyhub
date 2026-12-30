@@ -14,6 +14,7 @@ const links = [
   { href: "/dashboard", label: "Overview" },
   { href: "/dashboard/admins", label: "Admin Users" },
   { href: "/dashboard/logs", label: "Activity Logs" },
+  { href: "/dashboard/properties", label: "Properties" },
 ];
 
 export default function DashboardLayout({
@@ -26,11 +27,19 @@ export default function DashboardLayout({
       <header className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
         <span className="mr-auto font-semibold">5968-PropertyHub Admin</span>
         <ThemeToggle />
-        <SignOutButton>
-          <Button variant="outline" size="sm">
-            Sign out
-          </Button>
-        </SignOutButton>
+        <Suspense
+          fallback={
+            <Button variant="outline" size="sm" disabled>
+              Sign out
+            </Button>
+          }
+        >
+          <SignOutButton>
+            <Button variant="outline" size="sm">
+              Sign out
+            </Button>
+          </SignOutButton>
+        </Suspense>
         <nav aria-label="Dashboard" className="flex w-full flex-wrap gap-1">
           {links.map((link) => (
             <Button
