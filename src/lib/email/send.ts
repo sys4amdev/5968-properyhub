@@ -1,115 +1,85 @@
 import "server-only";
-
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { emailLogs } from "@/db/schema";
 import { reserveEmail } from "./budget";
 
-type Email = {
+export type Email = {
   to: string;
   type: string;
   subject: string;
   text: string;
-  replyTo: string;
+  html?: string;
+  replyTo?: string;
   propertyId?: string;
+  idempotencyKey?: string;
 };
+export type Outcome =
+  | "accepted"
+  | "rejected"
+  | "unknown"
+  | "busy"
+  | "no_budget";
 
-export async function sendEmail({
-  to,
-  type,
-  subject,
-  text,
-  replyTo,
-  propertyId,
-}: Email): Promise<boolean> {
-  const totalStart = performance.now();
+export async function deliver(email: Email): Promise<Outcome> {
+  const { to, type, subject, text, html, replyTo, propertyId, idempotencyKey } =
+    email;
+  const id = await reserveEmail({ recipient: to, type, propertyId });
+  if (!id) return "no_budget";
 
+  let outcome: Outcome = "unknown";
+  let update: Partial<typeof emailLogs.$inferInsert> = {
+    status: "failed",
+    error: "No response from provider",
+  };
   try {
-    // 1. Reserve email budget
-    const reserveStart = performance.now();
-
-    const id = await reserveEmail({
-      recipient: to,
-      type,
-      propertyId,
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey ?? id,
+      },
+      body: JSON.stringify({
+        from: process.env.EMAIL_FROM,
+        to,
+        subject,
+        text,
+        html,
+        reply_to: replyTo,
+      }),
+      signal: AbortSignal.timeout(10_000),
     });
-
-    console.info(
-      `[Email] Reservation: ${(performance.now() - reserveStart).toFixed(2)}ms`,
-    );
-
-    if (!id) return false;
-
-    // 2. Send email through Resend
-    let update: Partial<typeof emailLogs.$inferInsert>;
-
-    const providerStart = performance.now();
-
-    try {
-      const response = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-          "Content-Type": "application/json",
-          "Idempotency-Key": id,
-        },
-        body: JSON.stringify({
-          from: process.env.EMAIL_FROM,
-          to,
-          subject,
-          text,
-          reply_to: replyTo,
-        }),
-        signal: AbortSignal.timeout(10_000),
-      });
-
-      const providerMs = performance.now() - providerStart;
-
-      const body = (await response.json().catch(() => ({}))) as {
-        id?: string;
-        message?: string;
-      };
-
-      update = response.ok
-        ? {
-            status: "accepted",
-            providerRef: body.id,
-            sentAt: new Date(),
-          }
-        : {
-            status: "failed",
-            error: body.message ?? `HTTP ${response.status}`,
-          };
-
-      console.info(
-        `[Email] Resend: ${providerMs.toFixed(2)}ms (HTTP ${response.status})`,
-      );
-    } catch (error) {
+    const body = (await response.json()) as { id?: string; message?: string };
+    if (response.ok) {
+      outcome = "accepted";
+      update = { status: "accepted", providerRef: body.id, sentAt: new Date() };
+    } else {
+      // 429 means a rate or quota limit: nothing was sent.
+      outcome =
+        response.status === 429
+          ? "busy"
+          : response.status < 500
+            ? "rejected"
+            : "unknown";
       update = {
-        status: "failed",
-        error:
-          error instanceof Error ? error.message : "No response from provider",
+        status: outcome === "busy" ? "released" : "failed",
+        error: body.message ?? `HTTP ${response.status}`,
       };
-
-      console.error("[Email] Provider error:", error);
     }
+  } catch {
+    // The request may or may not have arrived, so the outcome stays unknown.
+  }
+  await getDb().update(emailLogs).set(update).where(eq(emailLogs.id, id));
+  return outcome;
+}
 
-    // 3. Update email log
-    const updateStart = performance.now();
-
-    await getDb().update(emailLogs).set(update).where(eq(emailLogs.id, id));
-
-    console.info(
-      `[Email] Log update: ${(performance.now() - updateStart).toFixed(2)}ms`,
-    );
-
-    return update.status === "accepted";
+// Resolves to true only when the provider accepts the message. Never throws.
+export async function sendEmail(email: Email) {
+  try {
+    return (await deliver(email)) === "accepted";
   } catch (error) {
-    console.error("[Email] Failed:", error);
+    console.error("Email failed", error);
     return false;
-  } finally {
-    console.info(
-      `[Email] Total: ${(performance.now() - totalStart).toFixed(2)}ms`,
-    );
   }
 }

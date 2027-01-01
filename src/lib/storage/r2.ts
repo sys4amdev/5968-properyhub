@@ -5,6 +5,7 @@ import {
   HeadObjectCommand,
   PutObjectCommand,
   S3Client,
+  ListObjectsV2Command,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
@@ -84,4 +85,24 @@ export async function deleteFile(bucket: "upload" | "media", key: string) {
   } catch (error) {
     console.error("R2 delete failed", key, error);
   }
+}
+
+export async function listMedia() {
+  const files: { key: string; modified: Date }[] = [];
+  let token: string | undefined;
+  do {
+    const page = await client().send(
+      new ListObjectsV2Command({
+        Bucket: env("R2_MEDIA_BUCKET"),
+        Prefix: "properties/",
+        ContinuationToken: token,
+      }),
+    );
+    for (const item of page.Contents ?? []) {
+      if (item.Key && item.LastModified)
+        files.push({ key: item.Key, modified: item.LastModified });
+    }
+    token = page.NextContinuationToken;
+  } while (token);
+  return files;
 }

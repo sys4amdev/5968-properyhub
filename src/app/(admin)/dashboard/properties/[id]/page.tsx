@@ -12,6 +12,7 @@ import {
 } from "@/lib/features/properties/schema";
 import { requireAdmin } from "@/lib/auth";
 import { Suspense } from "react";
+import { emailStatus } from "@/lib/features/settings/email-status";
 
 async function EditProperty({
   params,
@@ -39,6 +40,12 @@ async function EditProperty({
       .from(propertyDocuments)
       .where(eq(propertyDocuments.propertyId, id)),
   ]);
+
+  const email = await emailStatus();
+  const publishNote = property.publishedAt
+    ? "No subscriber emails: it was published before."
+    : `New listing emails: ${email.on ? "Yes" : "No"}. Sent today: ${email.today} of 100. Queued: ${email.queued}.`;
+
   const values = Object.fromEntries(
     Object.keys(emptyProperty).map((key) => [
       key,
@@ -54,6 +61,7 @@ async function EditProperty({
         isPublished={property.isPublished}
         isArchived={!!property.archivedAt}
         featured={property.featured}
+        publishNote={publishNote}
       />
       <PropertyForm
         key={id}

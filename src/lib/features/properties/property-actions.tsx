@@ -21,6 +21,7 @@ type Props = {
   isPublished: boolean;
   isArchived: boolean;
   featured: boolean;
+  publishNote: string;
 };
 
 export function PropertyActions({
@@ -28,6 +29,7 @@ export function PropertyActions({
   isPublished,
   isArchived,
   featured,
+  publishNote,
 }: Props) {
   const router = useRouter();
   const [error, setError] = useState("");
@@ -71,7 +73,7 @@ export function PropertyActions({
             )
           : confirm(
               "Publish",
-              "It will be visible to everyone. Subscriber emails are not active yet.",
+              `It will be visible to everyone. ${publishNote}`,
               () => run("publish"),
             ))}
       {isPublished && !isArchived && (

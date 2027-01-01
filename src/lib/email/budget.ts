@@ -1,57 +1,45 @@
 import "server-only";
-
-import { sql } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { EMAIL_LIMITS } from "@/lib/constants/email";
 import { getDb } from "@/db";
 import { emailLogs } from "@/db/schema";
 
-type Entry = {
-  recipient: string;
-  type: string;
-  propertyId?: string;
-};
+type Entry = { recipient: string; type: string; propertyId?: string };
+const since = (unit: "day" | "month") =>
+  sql`${emailLogs.createdAt} >= date_trunc(${sql.raw(`'${unit}'`)}, now(), 'UTC')`;
+const counted = ne(emailLogs.status, "released");
 
-export async function reserveEmail(
-  entry: Entry,
-  db = getDb(),
-): Promise<string | null> {
+export const emailsToday = (db = getDb()) =>
+  db.$count(emailLogs, and(counted, since("day")));
+
+// Returns a log ID when there is allowance left, otherwise null. Days and months are UTC.
+export function reserveEmail(entry: Entry, db = getDb()) {
   return db.transaction(async (tx) => {
-    // Prevent concurrent reservations from exceeding the budget.
     await tx.execute(sql`select pg_advisory_xact_lock(5969)`);
-
-    // Count daily and monthly usage in one database query.
-    const result = await tx.execute(sql`
-      SELECT
-        COUNT(*) FILTER (
-          WHERE created_at >= date_trunc('day', now() AT TIME ZONE 'UTC')
-        )::int AS daily_count,
-
-        COUNT(*) FILTER (
-          WHERE created_at >= date_trunc('month', now() AT TIME ZONE 'UTC')
-        )::int AS monthly_count
-
-      FROM email_logs
-      WHERE status <> 'released'
-        AND created_at >= date_trunc('month', now() AT TIME ZONE 'UTC')
-    `);
-
-    const counts = result[0] as {
-      daily_count: number;
-      monthly_count: number;
-    };
+    const count = (unit: "day" | "month", type?: string) =>
+      tx.$count(
+        emailLogs,
+        and(counted, since(unit), type ? eq(emailLogs.type, type) : undefined),
+      );
 
     if (
-      counts.daily_count >= EMAIL_LIMITS.daily ||
-      counts.monthly_count >= EMAIL_LIMITS.monthly
-    ) {
+      (await count("day")) >= EMAIL_LIMITS.daily ||
+      (await count("month")) >= EMAIL_LIMITS.monthly
+    )
       return null;
-    }
+    if (
+      entry.type === "notification" &&
+      ((await count("day", "notification")) >=
+        EMAIL_LIMITS.dailyNotifications ||
+        (await count("month", "notification")) >=
+          EMAIL_LIMITS.monthlyNotifications)
+    )
+      return null;
 
     const [log] = await tx
       .insert(emailLogs)
       .values(entry)
       .returning({ id: emailLogs.id });
-
-    return log?.id ?? null;
+    return log.id;
   });
 }

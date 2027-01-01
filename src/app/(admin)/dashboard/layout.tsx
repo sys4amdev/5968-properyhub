@@ -21,6 +21,7 @@ const links = [
   { href: "/dashboard/logs", label: "Activity Logs" },
   { href: "/dashboard/properties", label: "Properties" },
   { href: "/dashboard/comments", label: "Comments" },
+  { href: "/dashboard/settings", label: "Settings" },
 ];
 
 function DashboardNavigation() {

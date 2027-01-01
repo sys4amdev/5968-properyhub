@@ -6,10 +6,14 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import {
   activityLogs,
+  notificationJobs,
   properties,
   propertyDocuments,
   propertyImages,
+  settings,
+  subscriptions,
 } from "@/db/schema";
+import { processQueue } from "@/lib/email/queue";
 import {
   propertySchema,
   slugify,
@@ -90,6 +94,7 @@ export async function changeProperty(
   if (!uuid.safeParse(id).success || !change.safeParse(action).success)
     return { error: "Invalid request" };
 
+  let queued = 0;
   const error = await getDb().transaction(async (tx) => {
     // One change at a time, so the featured limit holds.
     await tx.execute(sql`select pg_advisory_xact_lock(5970)`);
@@ -113,6 +118,34 @@ export async function changeProperty(
         isPublished: true,
         publishedAt: current.publishedAt ?? new Date(),
       };
+
+      // Only a first publication of a sale or lease listing is ever announced.
+      const [site] = await tx
+        .select({ on: settings.notifyNewListings })
+        .from(settings)
+        .limit(1);
+      if (
+        !current.publishedAt &&
+        site?.on &&
+        (current.status === "for_sale" || current.status === "for_lease")
+      ) {
+        const active = await tx
+          .select({ id: subscriptions.id })
+          .from(subscriptions)
+          .where(eq(subscriptions.status, "active"));
+        if (active.length) {
+          await tx
+            .insert(notificationJobs)
+            .values(
+              active.map(({ id: subscriptionId }) => ({
+                propertyId: id,
+                subscriptionId,
+              })),
+            )
+            .onConflictDoNothing();
+          queued = active.length;
+        }
+      }
     } else if (action === "feature") {
       if (!current.isPublished || current.archivedAt)
         return "Only public listings can be featured";
@@ -130,14 +163,21 @@ export async function changeProperty(
     else values = { featured: false };
 
     await tx.update(properties).set(values).where(eq(properties.id, id));
-    await tx.insert(activityLogs).values({
-      userId: admin.id,
-      action: `property.${action}`,
-      entityType: "property",
-      entityId: id,
-    });
+    await tx
+      .insert(activityLogs)
+      .values({
+        userId: admin.id,
+        action: `property.${action}`,
+        entityType: "property",
+        entityId: id,
+      });
   });
 
+  // Sending happens after the commit: a failure here never undoes publication.
+  if (queued)
+    await processQueue().catch((cause) =>
+      console.error("First batch failed", cause),
+    );
   revalidatePath(LIST);
   return { error };
 }
