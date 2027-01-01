@@ -13,6 +13,8 @@ import { PropertyGrid } from "@/lib/features/properties/property-grid";
 import { getProperty } from "@/lib/features/properties/queries";
 import { getSettings } from "@/lib/features/settings/queries";
 import { EnquiryForm } from "@/lib/features/enquiries/enquiry-form";
+import { CommentList } from "@/lib/features/comments/comment-list";
+import { VisitorForm } from "@/lib/features/subscriptions/visitor-form";
 
 export default function PropertyPage({
   params,
@@ -183,6 +185,13 @@ async function Property({ params }: { params: Promise<{ slug: string }> }) {
       <section className="grid max-w-xl gap-4">
         <h2 className="text-xl font-semibold">Send an enquiry</h2>
         <EnquiryForm key={property.id} propertyId={property.id} />
+      </section>
+      <section className="grid gap-4">
+        <h2 className="text-xl font-semibold">Comments</h2>
+        <Suspense fallback={<Skeleton className="h-20 w-full" />}>
+          <CommentList propertyId={property.id} />
+        </Suspense>
+        <VisitorForm key={property.id} propertyId={property.id} />
       </section>
       {related.length > 0 && (
         <section className="grid gap-4">

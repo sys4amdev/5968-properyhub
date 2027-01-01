@@ -20,6 +20,7 @@ const links = [
   { href: "/dashboard/admins", label: "Admin Users" },
   { href: "/dashboard/logs", label: "Activity Logs" },
   { href: "/dashboard/properties", label: "Properties" },
+  { href: "/dashboard/comments", label: "Comments" },
 ];
 
 function DashboardNavigation() {
@@ -51,9 +52,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     <div className="min-h-dvh">
       <header className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
         <span className="mr-auto font-semibold">5968-PropertyHub Admin</span>
-
         <ThemeToggle />
-
         <DashboardNavigation />
       </header>
 

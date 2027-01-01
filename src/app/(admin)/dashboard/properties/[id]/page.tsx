@@ -11,10 +11,13 @@ import {
   type PropertyInput,
 } from "@/lib/features/properties/schema";
 import { requireAdmin } from "@/lib/auth";
+import { Suspense } from "react";
 
-export default async function EditPropertyPage({
+async function EditProperty({
   params,
-}: PageProps<"/dashboard/properties/[id]">) {
+}: {
+  params: PageProps<"/dashboard/properties/[id]">["params"];
+}) {
   await requireAdmin();
   const id = z.uuid().safeParse((await params).id).data;
   if (!id) notFound();
@@ -60,5 +63,33 @@ export default async function EditPropertyPage({
       />
       <MediaManager propertyId={id} images={images} documents={documents} />
     </div>
+  );
+}
+
+function EditPropertyLoading() {
+  return (
+    <div role="status" className="grid gap-4">
+      <div className="h-8 w-64 animate-pulse rounded-md bg-muted" />
+
+      <div className="h-12 animate-pulse rounded-md bg-muted" />
+
+      <div className="grid gap-3">
+        {Array.from({ length: 5 }).map((_, index) => (
+          <div key={index} className="h-12 animate-pulse rounded-md bg-muted" />
+        ))}
+      </div>
+
+      <span className="sr-only">Loading property...</span>
+    </div>
+  );
+}
+
+export default function EditPropertyPage({
+  params,
+}: PageProps<"/dashboard/properties/[id]">) {
+  return (
+    <Suspense fallback={<EditPropertyLoading />}>
+      <EditProperty params={params} />
+    </Suspense>
   );
 }
