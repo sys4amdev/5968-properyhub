@@ -4,6 +4,7 @@ import { Suspense, type ReactNode } from "react";
 
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Button } from "@/components/ui/button";
+import { Toaster } from "sonner";
 
 export const instant = false;
 
@@ -17,11 +18,14 @@ export const metadata: Metadata = {
 
 const links = [
   { href: "/dashboard", label: "Overview" },
-  { href: "/dashboard/admins", label: "Admin Users" },
-  { href: "/dashboard/logs", label: "Activity Logs" },
   { href: "/dashboard/properties", label: "Properties" },
+  { href: "/dashboard/enquiries", label: "Enquiries" },
+  { href: "/dashboard/subscribers", label: "Subscribers" },
   { href: "/dashboard/comments", label: "Comments" },
+  { href: "/dashboard/admins", label: "Admin Users" },
   { href: "/dashboard/settings", label: "Settings" },
+  { href: "/dashboard/emails", label: "Email Logs" },
+  { href: "/dashboard/logs", label: "Activity Logs" },
 ];
 
 function DashboardNavigation() {
@@ -60,6 +64,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       <main className="p-4 md:p-8">
         <Suspense fallback={<DashboardLoading />}>{children}</Suspense>
       </main>
+      <Toaster />
     </div>
   );
 }

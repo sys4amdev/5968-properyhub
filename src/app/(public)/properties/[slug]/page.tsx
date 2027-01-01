@@ -15,6 +15,7 @@ import { getSettings } from "@/lib/features/settings/queries";
 import { EnquiryForm } from "@/lib/features/enquiries/enquiry-form";
 import { CommentList } from "@/lib/features/comments/comment-list";
 import { VisitorForm } from "@/lib/features/subscriptions/visitor-form";
+import { ViewTracker } from "@/lib/features/properties/view-tracker";
 
 export default function PropertyPage({
   params,
@@ -57,6 +58,7 @@ async function Property({ params }: { params: Promise<{ slug: string }> }) {
 
   return (
     <article className="grid gap-8">
+      <ViewTracker propertyId={property.id} />;
       <ul className="grid gap-3 sm:grid-cols-2">
         {images.map((image, index) => (
           <li
@@ -78,7 +80,6 @@ async function Property({ params }: { params: Promise<{ slug: string }> }) {
           </li>
         ))}
       </ul>
-
       <header className="grid gap-2">
         <Badge className="w-fit">{formatLabel(property.status)}</Badge>
         <h1 className="text-3xl font-semibold tracking-tight">
@@ -96,7 +97,6 @@ async function Property({ params }: { params: Promise<{ slug: string }> }) {
         </p>
         <p className="text-2xl font-semibold">{formatPrice(property)}</p>
       </header>
-
       <div className="grid gap-8 lg:grid-cols-3">
         <div className="grid content-start gap-8 lg:col-span-2">
           <p className="whitespace-pre-line">{property.description}</p>

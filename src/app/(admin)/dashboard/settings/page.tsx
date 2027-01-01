@@ -1,13 +1,24 @@
 import { setNewListingEmails } from "@/lib/actions/settings";
 import { Button } from "@/components/ui/button";
+import { getDb } from "@/db";
+import { settings } from "@/db/schema";
 import { emailStatus } from "@/lib/features/settings/email-status";
+import { SettingsForm } from "@/lib/features/settings/settings-form";
 import { requireAdmin } from "@/lib/auth";
-import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Suspense } from "react";
 
 async function Settings() {
   await requireAdmin();
-  const { on, today, queued } = await emailStatus();
+  const [{ on, today, queued }, [row]] = await Promise.all([
+    emailStatus(),
+    getDb().select().from(settings).limit(1),
+  ]);
+  const values = Object.fromEntries(
+    Object.entries({ ...row, ...row?.socialLinks }).filter(
+      (entry): entry is [string, string] => typeof entry[1] === "string",
+    ),
+  );
 
   return (
     <div className="grid justify-items-start gap-3">
@@ -24,6 +35,7 @@ async function Settings() {
           {on ? "Turn off and pause the queue" : "Turn on"}
         </Button>
       </form>
+      <SettingsForm values={values} />
     </div>
   );
 }
@@ -53,7 +65,7 @@ function SettingsFallback() {
   );
 }
 
-export default async function SettingsPage() {
+export default function SettingsPage() {
   return (
     <Suspense fallback={<SettingsFallback />}>
       <Settings />

@@ -42,6 +42,17 @@ async function ContactDetails() {
           WhatsApp
         </a>
       )}
+      {Object.entries(site?.socialLinks ?? {}).map(([name, url]) => (
+        <a
+          key={name}
+          className="capitalize underline"
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {name}
+        </a>
+      ))}
       {site?.businessHours && (
         <p className="whitespace-pre-line">{site.businessHours}</p>
       )}

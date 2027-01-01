@@ -1,30 +1,21 @@
-import { Suspense } from "react";
-import { desc, eq } from "drizzle-orm";
-
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-
+import { desc, eq, ilike, or } from "drizzle-orm";
 import { getDb } from "@/db";
 import { activityLogs, users } from "@/db/schema";
+import { DataTable } from "@/lib/features/dashboard/data-table";
+import { formatDate } from "@/lib/features/dashboard/format";
+import { listParams, PAGE_SIZE } from "@/lib/features/dashboard/list";
 import { requireAdmin } from "@/lib/auth";
+import { Suspense } from "react";
 
-const date = new Intl.DateTimeFormat("en-PG", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Pacific/Port_Moresby",
-});
+type ActivityLogsSearchParams = PageProps<"/dashboard/logs">["searchParams"];
 
-async function ActivityLogsTable() {
-  // Verify administrator permissions before accessing logs.
+async function ActivityLogs({
+  searchParams,
+}: {
+  searchParams: ActivityLogsSearchParams;
+}) {
   await requireAdmin();
-
-  // Fetch the latest 50 activity logs.
+  const { q, page, like, offset } = listParams(await searchParams);
   const logs = await getDb()
     .select({
       id: activityLogs.id,
@@ -34,35 +25,33 @@ async function ActivityLogsTable() {
     })
     .from(activityLogs)
     .leftJoin(users, eq(activityLogs.userId, users.id))
+    .where(
+      like
+        ? or(ilike(activityLogs.action, like), ilike(users.username, like))
+        : undefined,
+    )
     .orderBy(desc(activityLogs.createdAt))
-    .limit(50);
-
-  if (logs.length === 0) {
-    return <p className="text-muted-foreground">No activity yet.</p>;
-  }
+    .limit(PAGE_SIZE + 1)
+    .offset(offset);
 
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>When</TableHead>
-          <TableHead>Admin</TableHead>
-          <TableHead>Action</TableHead>
-        </TableRow>
-      </TableHeader>
-
-      <TableBody>
-        {logs.map((log) => (
-          <TableRow key={log.id}>
-            <TableCell>{date.format(log.createdAt)}</TableCell>
-
-            <TableCell>{log.username ?? "System"}</TableCell>
-
-            <TableCell>{log.action}</TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <div className="grid gap-4">
+      <h1 className="text-2xl font-semibold">Activity Logs</h1>
+      <DataTable
+        path="/dashboard/logs"
+        q={q}
+        page={page}
+        headers={["When", "Admin", "Action"]}
+        rows={logs.map((log) => ({
+          id: log.id,
+          cells: [
+            formatDate(log.createdAt),
+            log.username ?? "System",
+            log.action,
+          ],
+        }))}
+      />
+    </div>
   );
 }
 
@@ -80,13 +69,17 @@ function ActivityLogsLoading() {
   );
 }
 
-export default function ActivityLogsPage() {
+export default function ActivityLogsPage({
+  searchParams,
+}: {
+  searchParams: ActivityLogsSearchParams;
+}) {
   return (
     <div className="grid gap-6">
       <h1 className="text-2xl font-semibold">Activity Logs</h1>
 
       <Suspense fallback={<ActivityLogsLoading />}>
-        <ActivityLogsTable />
+        <ActivityLogs searchParams={searchParams} />
       </Suspense>
     </div>
   );
