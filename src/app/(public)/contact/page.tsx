@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import { EnquiryForm } from "@/lib/features/enquiries/enquiry-form";
 import { getSettings } from "@/lib/features/settings/queries";
-
-export const metadata: Metadata = { title: "Contact" };
+import { pageMetadata } from "@/lib/seo/metadata";
+export const generateMetadata = () =>
+  pageMetadata({ title: "About", path: "/about" });
 
 export default function ContactPage() {
   return (

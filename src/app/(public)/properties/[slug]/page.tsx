@@ -16,6 +16,23 @@ import { EnquiryForm } from "@/lib/features/enquiries/enquiry-form";
 import { CommentList } from "@/lib/features/comments/comment-list";
 import { VisitorForm } from "@/lib/features/subscriptions/visitor-form";
 import { ViewTracker } from "@/lib/features/properties/view-tracker";
+import { listingJsonLd } from "@/lib/seo/json-ld";
+import { pageMetadata } from "@/lib/seo/metadata";
+import { SITE_URL } from "@/lib/seo/site";
+
+export async function generateMetadata({
+  params,
+}: PageProps<"/properties/[slug]">) {
+  const data = await getProperty((await params).slug);
+  if (!data) return { title: "Property not found", robots: { index: false } };
+  const { property, images } = data;
+  return pageMetadata({
+    title: property.seoTitle ?? property.title,
+    description: property.seoDescription ?? property.description.slice(0, 160),
+    path: `/properties/${property.slug}`,
+    image: images[0]?.url,
+  });
+}
 
 export default function PropertyPage({
   params,
@@ -59,6 +76,16 @@ async function Property({ params }: { params: Promise<{ slug: string }> }) {
   return (
     <article className="grid gap-8">
       <ViewTracker propertyId={property.id} />;
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: listingJsonLd(
+            property,
+            `${SITE_URL}/properties/${property.slug}`,
+            images.map((image) => image.url),
+          ),
+        }}
+      />
       <ul className="grid gap-3 sm:grid-cols-2">
         {images.map((image, index) => (
           <li

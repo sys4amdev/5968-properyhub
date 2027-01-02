@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
+import { Toaster } from "sonner";
 
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { Button } from "@/components/ui/button";
-import { Toaster } from "sonner";
+import {
+  SidebarInset,
+  SidebarProvider,
+  SidebarTrigger,
+} from "@/components/ui/sidebar";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { DashboardSidebar } from "@/lib/features/dashboard/dashboard-sidebar";
 
 export const instant = false;
 
@@ -16,34 +21,6 @@ export const metadata: Metadata = {
   },
 };
 
-const links = [
-  { href: "/dashboard", label: "Overview" },
-  { href: "/dashboard/properties", label: "Properties" },
-  { href: "/dashboard/enquiries", label: "Enquiries" },
-  { href: "/dashboard/subscribers", label: "Subscribers" },
-  { href: "/dashboard/comments", label: "Comments" },
-  { href: "/dashboard/admins", label: "Admin Users" },
-  { href: "/dashboard/settings", label: "Settings" },
-  { href: "/dashboard/emails", label: "Email Logs" },
-  { href: "/dashboard/logs", label: "Activity Logs" },
-];
-
-function DashboardNavigation() {
-  return (
-    <nav aria-label="Dashboard" className="flex w-full flex-wrap gap-1">
-      {links.map((link) => (
-        <Button
-          key={link.href}
-          variant="ghost"
-          size="sm"
-          nativeButton={false}
-          render={<Link href={link.href}>{link.label}</Link>}
-        />
-      ))}
-    </nav>
-  );
-}
-
 function DashboardLoading() {
   return (
     <div role="status" className="py-8 text-sm text-muted-foreground">
@@ -54,17 +31,26 @@ function DashboardLoading() {
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-dvh">
-      <header className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
-        <span className="mr-auto font-semibold">5968-PropertyHub Admin</span>
-        <ThemeToggle />
-        <DashboardNavigation />
-      </header>
+    <TooltipProvider>
+      <SidebarProvider>
+        {/* usePathname needs a Suspense boundary on dynamic routes. */}
+        <Suspense>
+          <DashboardSidebar />
+        </Suspense>
 
-      <main className="p-4 md:p-8">
-        <Suspense fallback={<DashboardLoading />}>{children}</Suspense>
-      </main>
+        <SidebarInset className="min-w-0">
+          <header className="flex items-center gap-2 border-b px-4 py-3">
+            <SidebarTrigger />
+            <span className="mr-auto font-semibold">Admin</span>
+            <ThemeToggle />
+          </header>
+
+          <div className="p-4 md:p-8">
+            <Suspense fallback={<DashboardLoading />}>{children}</Suspense>
+          </div>
+        </SidebarInset>
+      </SidebarProvider>
       <Toaster />
-    </div>
+    </TooltipProvider>
   );
 }

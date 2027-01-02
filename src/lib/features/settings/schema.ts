@@ -24,6 +24,7 @@ export const SETTING_FIELDS = [
   ["linkedin", "LinkedIn link", "url", 500],
   ["seoTitle", "Default SEO title", "text", 70],
   ["seoDescription", "Default SEO description", "textarea", 160],
+  ["ogImageKey", "Default share image link", "url", 500],
 ] as const;
 
 type Key = (typeof SETTING_FIELDS)[number][0];
