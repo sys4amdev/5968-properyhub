@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getSettings } from "@/lib/features/settings/queries";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = { title: "About" };
+export const generateMetadata = () =>
+  pageMetadata({ title: "About", path: "/about" });
 
 export default function AboutPage() {
   return (

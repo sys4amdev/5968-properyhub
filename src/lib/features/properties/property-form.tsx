@@ -124,6 +124,8 @@ export function PropertyForm({ id, values, slugLocked }: Props) {
       {field("longitude", "Longitude")}
       {field("mapsUrl", "Google Maps link")}
       {field("youtubeUrl", "YouTube link")}
+      {field("seoTitle", "SEO title (optional)")}
+      {field("seoDescription", "SEO description (optional)")}
       <div className="flex items-center gap-3 sm:col-span-2">
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? "Saving…" : "Save"}

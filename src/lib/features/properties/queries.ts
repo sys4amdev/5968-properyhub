@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { and, asc, desc, eq, getTableColumns, ne, sql } from "drizzle-orm";
 import { connection } from "next/server";
 import { getDb } from "@/db";
@@ -48,7 +49,7 @@ export async function listProperties(filters: Filters) {
   return { items, total, featured };
 }
 
-export async function getProperty(slug: string) {
+export const getProperty = cache(async (slug: string) => {
   await connection();
   const db = getDb();
   const [property] = await db
@@ -78,4 +79,4 @@ export async function getProperty(slug: string) {
       .limit(3),
   ]);
   return { property, images, documents, related };
-}
+});

@@ -69,6 +69,8 @@ export const propertySchema = z
     longitude: decimal.pipe(z.number().min(-180).max(180).nullable()),
     mapsUrl: url(/(^|\.)(google\.com|goo\.gl)$/),
     youtubeUrl: url(/(^|\.)(youtube\.com|youtu\.be)$/),
+    seoTitle: text.max(70, "Use at most 70 characters"),
+    seoDescription: text.max(160, "Use at most 160 characters"),
   })
   .superRefine((v, ctx) => {
     const issue = (path: string, message: string) =>
@@ -112,6 +114,8 @@ export function toRow(v: PropertyValues) {
     buildingSize: money(v.buildingSize),
     mapsUrl: v.mapsUrl || null,
     youtubeUrl: v.youtubeUrl || null,
+    seoTitle: v.seoTitle || null,
+    seoDescription: v.seoDescription || null,
   };
 }
 
@@ -139,4 +143,6 @@ export const emptyProperty: PropertyInput = {
   longitude: "",
   mapsUrl: "",
   youtubeUrl: "",
+  seoTitle: "",
+  seoDescription: "",
 };

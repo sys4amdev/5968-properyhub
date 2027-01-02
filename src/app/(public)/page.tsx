@@ -2,11 +2,27 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { pageHref, parseFilters } from "@/lib/features/properties/filters";
+import {
+  hasFilters,
+  pageHref,
+  parseFilters,
+} from "@/lib/features/properties/filters";
 import { PropertyGrid } from "@/lib/features/properties/property-grid";
 import { listProperties, PAGE_SIZE } from "@/lib/features/properties/queries";
 import { SearchForm } from "@/lib/features/properties/search-form";
 import { getSettings } from "@/lib/features/settings/queries";
+import { pageMetadata } from "@/lib/seo/metadata";
+
+// Filtered and re-sorted views are not indexed. Each plain page is its own canonical.
+export async function generateMetadata({ searchParams }: PageProps<"/">) {
+  const filters = parseFilters(await searchParams);
+  const filtered = hasFilters(filters) || filters.sort !== "newest";
+  const path = filters.page > 1 ? `/?page=${filters.page}` : "/";
+  const metadata = await pageMetadata({ path: filtered ? undefined : path });
+  return filtered
+    ? { ...metadata, robots: { index: false, follow: true } }
+    : metadata;
+}
 
 export default function HomePage({ searchParams }: PageProps<"/">) {
   return (
